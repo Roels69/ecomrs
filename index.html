@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kalkulator Harga Jual Marketplace</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --tok: #2e7d32; --tok-light: #e8f5e9; --tok-dark: #1a5e2a;
+  --shp: #e74c3c; --shp-light: #fdedec; --shp-dark: #c0392b;
+  --bg: #f9f9f7; --card: #ffffff; --border: rgba(0,0,0,0.1);
+  --text: #1a1a1a; --muted: #666; --hint: #999;
+  --radius: 12px; --radius-sm: 8px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --tok: #66bb6a; --tok-light: #1b3a1d; --tok-dark: #a5d6a7;
+    --shp: #ef5350; --shp-light: #3b1212; --shp-dark: #ef9a9a;
+    --bg: #111; --card: #1e1e1e; --border: rgba(255,255,255,0.1);
+    --text: #f0f0f0; --muted: #aaa; --hint: #555;
+  }
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: var(--bg); color: var(--text);
+  min-height: 100vh; padding: 1.25rem 1rem 3rem;
+}
+.container { max-width: 700px; margin: 0 auto; }
+
+h1 { font-size: 1.2rem; font-weight: 600; margin-bottom: 0.2rem; }
+.subtitle { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.25rem; }
+
+/* Top nav tabs */
+.nav-tabs {
+  display: flex; gap: 4px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 1.25rem;
+}
+.nav-tab {
+  padding: 8px 16px; border: none; background: transparent;
+  cursor: pointer; font-size: 0.875rem; color: var(--muted);
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: all 0.15s; font-weight: 500;
+}
+.nav-tab.active { color: var(--text); border-bottom-color: var(--text); }
+
+/* Cards */
+.card {
+  background: var(--card); border-radius: var(--radius);
+  border: 1px solid var(--border); box-shadow: var(--shadow);
+  padding: 1.25rem; margin-bottom: 1rem;
+}
+
+/* Mode toggle */
+.toggle-row {
+  display: flex; background: var(--bg); border-radius: var(--radius-sm);
+  padding: 3px; gap: 3px; margin-bottom: 1.25rem;
+}
+.tog {
+  flex: 1; padding: 8px; border: none; border-radius: 6px;
+  background: transparent; cursor: pointer; font-size: 0.875rem;
+  color: var(--muted); font-weight: 500; transition: all 0.15s;
+}
+.tog.active { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+
+/* Input */
+.input-group { margin-bottom: 1rem; }
+.input-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; display: block; }
+.input-wrap {
+  display: flex; align-items: center;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--card); overflow: hidden; transition: border-color 0.15s;
+}
+.input-wrap:focus-within { border-color: #888; }
+.prefix {
+  padding: 0 10px; font-size: 0.875rem; color: var(--muted);
+  background: var(--bg); height: 44px; display: flex; align-items: center;
+  border-right: 1px solid var(--border);
+}
+input[type=number] {
+  flex: 1; border: none; outline: none; padding: 0 12px;
+  font-size: 1.1rem; font-weight: 500; background: transparent;
+  color: var(--text); height: 44px; width: 100%;
+}
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+/* Slider */
+.slider-row { display: flex; align-items: center; gap: 10px; margin-bottom: 1rem; }
+.slider-row label { font-size: 0.8rem; color: var(--muted); white-space: nowrap; }
+input[type=range] { flex: 1; accent-color: var(--tok); cursor: pointer; }
+.slider-val { font-size: 0.875rem; font-weight: 600; min-width: 38px; text-align: right; color: var(--tok); }
+
+/* Option buttons */
+.opts-group { margin-bottom: 1rem; }
+.opts-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+.opts-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.opt-btn {
+  padding: 5px 12px; border: 1px solid var(--border); border-radius: 20px;
+  background: transparent; cursor: pointer; font-size: 0.8rem;
+  color: var(--muted); transition: all 0.15s;
+}
+.opt-btn.on { background: #e8f5e9; border-color: #a5d6a7; color: #2e7d32; font-weight: 500; }
+@media (prefers-color-scheme: dark) {
+  .opt-btn.on { background: #1b3a1d; border-color: #388e3c; color: #81c784; }
+}
+
+/* Results */
+.results { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 1rem; }
+@media (max-width: 500px) { .results { grid-template-columns: 1fr; } }
+
+.platform-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.pcard-header { padding: 10px 14px; font-size: 0.8rem; font-weight: 600; }
+.pcard-header.tok { background: var(--tok-light); color: var(--tok-dark); }
+.pcard-header.shp { background: var(--shp-light); color: var(--shp-dark); }
+
+.net-section {
+  padding: 12px 14px; border-bottom: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.net-label { font-size: 0.75rem; color: var(--muted); }
+.net-val { font-size: 1.25rem; font-weight: 600; }
+.net-val.tok { color: var(--tok); }
+.net-val.shp { color: var(--shp); }
+
+.detail-list { padding: 8px 14px 10px; }
+.detail-item {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 3px 0; font-size: 0.8rem; border-bottom: 1px solid var(--border);
+}
+.detail-item:last-child { border-bottom: none; }
+.dk { color: var(--muted); }
+.dv { font-weight: 500; font-size: 0.75rem; }
+.detail-item.total .dk { color: var(--text); font-weight: 500; }
+.detail-item.total .dv { color: var(--shp); }
+.detail-item.sub .dk { color: var(--hint); padding-left: 10px; font-size: 0.75rem; }
+
+.hj-box {
+  margin: 0 14px 12px; padding: 8px 10px; background: var(--bg);
+  border-radius: var(--radius-sm); display: flex; justify-content: space-between;
+  align-items: center; border: 1px solid var(--border);
+}
+.hj-label { font-size: 0.75rem; color: var(--muted); }
+.hj-val { font-size: 0.95rem; font-weight: 600; }
+.hj-val.tok { color: var(--tok); }
+.hj-val.shp { color: var(--shp); }
+
+.empty {
+  grid-column: 1/-1; text-align: center; padding: 2.5rem 1rem;
+  color: var(--hint); font-size: 0.875rem;
+}
+
+.divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+/* Setting rows */
+.setting-group { margin-bottom: 1.25rem; }
+.setting-group-label {
+  font-size: 0.75rem; font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.05em; color: var(--muted); margin-bottom: 0.75rem;
+}
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid var(--border); gap: 12px;
+}
+.setting-row:last-child { border-bottom: none; }
+.setting-label { font-size: 0.875rem; flex: 1; }
+.setting-desc { font-size: 0.75rem; color: var(--muted); }
+.setting-input-wrap { display: flex; align-items: center; gap: 4px; }
+.setting-input {
+  width: 80px; text-align: right; border: 1px solid var(--border);
+  border-radius: 6px; padding: 4px 8px; font-size: 0.875rem; font-weight: 500;
+  background: var(--card); color: var(--text); outline: none;
+}
+.setting-input:focus { border-color: #888; }
+.setting-unit { font-size: 0.8rem; color: var(--muted); min-width: 20px; }
+.setting-note {
+  font-size: 0.75rem; color: #e65c00; background: #fff3e0;
+  padding: 8px 10px; border-radius: 6px; margin-top: 8px; line-height: 1.5;
+}
+@media (prefers-color-scheme: dark) {
+  .setting-note { background: #2d1a00; color: #ffb74d; }
+}
+
+.reset-btn {
+  padding: 6px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: transparent; cursor: pointer; font-size: 0.8rem; color: var(--muted);
+  margin-top: 0.5rem; transition: all 0.15s;
+}
+.reset-btn:hover { border-color: #888; color: var(--text); }
+
+.footer {
+  text-align: center; font-size: 0.75rem; color: var(--hint);
+  margin-top: 2rem; line-height: 1.7;
+}
+
+/* Tab panels */
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Kalkulator Harga Jual</h1>
+  <p class="subtitle">Tokopedia &amp; Shopee — update otomatis saat mengetik</p>
+
+  <nav class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('kalkulator')">Kalkulator</button>
+    <button class="nav-tab" onclick="switchTab('setting')">⚙️ Setting</button>
+  </nav>
+
+  <!-- KALKULATOR TAB -->
+  <div class="tab-panel active" id="tab-kalkulator">
+    <div class="card">
+      <div class="toggle-row">
+        <button class="tog active" id="btn-modal" onclick="setMode('modal')">Dari modal</button>
+        <button class="tog" id="btn-jual" onclick="setMode('jual')">Dari harga jual</button>
+      </div>
+
+      <div id="grp-modal">
+        <div class="input-group">
+          <label class="input-label">Modal / HPP</label>
+          <div class="input-wrap">
+            <span class="prefix">Rp</span>
+            <input type="number" id="modal" placeholder="5000000" oninput="calc()" />
+          </div>
+        </div>
+        <div class="slider-row">
+          <label>Target untung</label>
+          <input type="range" min="0" max="50" step="1" value="10" id="target"
+            oninput="document.getElementById('tval').textContent=this.value+'%'; calc()">
+          <span class="slider-val" id="tval">10%</span>
+        </div>
+      </div>
+
+      <div id="grp-jual" style="display:none">
+        <div class="input-group">
+          <label class="input-label">Harga jual yang kamu set</label>
+          <div class="input-wrap">
+            <span class="prefix">Rp</span>
+            <input type="number" id="hj-input" placeholder="7000000" oninput="calc()" />
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="opts-group">
+        <p class="opts-label">Opsi Tokopedia</p>
+        <div class="opts-row">
+          <button class="opt-btn" id="opt-xbp" onclick="toggle('opt-xbp');calc()">Ikut XBP (Growth Xtra)</button>
+        </div>
+      </div>
+
+      <div class="opts-group" style="margin-bottom:0">
+        <p class="opts-label">Opsi Shopee</p>
+        <div class="opts-row">
+          <button class="opt-btn on" id="opt-mall" onclick="toggle('opt-mall');calc()">Shopee Mall</button>
+          <button class="opt-btn on" id="opt-xtra" onclick="toggle('opt-xtra');calc()">Promo XTRA</button>
+          <button class="opt-btn on" id="opt-go" onclick="toggle('opt-go');calc()">GO XTRA</button>
+          <button class="opt-btn" id="opt-asuransi" onclick="toggle('opt-asuransi');calc()">Asuransi</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="results" id="results">
+      <div class="empty">Masukkan angka untuk melihat hasil</div>
+    </div>
+  </div>
+
+  <!-- SETTING TAB -->
+  <div class="tab-panel" id="tab-setting">
+    <div class="card">
+      <div class="setting-group">
+        <p class="setting-group-label">🛍️ Tokopedia / TikTok Shop</p>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Komisi Platform</div>
+            <div class="setting-desc">Dikenakan selalu</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-tok-komisi" value="3" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Biaya Layanan Mall</div>
+            <div class="setting-desc">Flat per transaksi</div>
+          </div>
+          <div class="setting-input-wrap">
+            <span class="setting-unit">Rp</span>
+            <input type="number" class="setting-input" id="s-tok-mall" value="50000" step="1000" min="0" oninput="calc()">
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Komisi Dinamis</div>
+            <div class="setting-desc">% dari HJ</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-tok-dinamis" value="4" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Cap Komisi Dinamis</div>
+            <div class="setting-desc">Maksimal (0 = tanpa cap)</div>
+          </div>
+          <div class="setting-input-wrap">
+            <span class="setting-unit">Rp</span>
+            <input type="number" class="setting-input" id="s-tok-dinamis-cap" value="650000" step="1000" min="0" oninput="calc()">
+          </div>
+        </div>
+
+        <div class="setting-row" id="xbp-settings" style="display:none">
+          <div>
+            <div class="setting-label">Cashback Growth Xtra</div>
+            <div class="setting-desc">% dari HJ (jika XBP aktif)</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-tok-cashback" value="2.5" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Biaya Proses Pesanan</div>
+            <div class="setting-desc">Flat per transaksi</div>
+          </div>
+          <div class="setting-input-wrap">
+            <span class="setting-unit">Rp</span>
+            <input type="number" class="setting-input" id="s-tok-proses" value="1250" step="250" min="0" oninput="calc()">
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider">
+
+      <div class="setting-group">
+        <p class="setting-group-label">🛒 Shopee</p>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Admin — Shopee Mall</div>
+            <div class="setting-desc">% dari HJ (jika Mall aktif)</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-shp-admin-mall" value="4.2" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Admin — Non Mall</div>
+            <div class="setting-desc">% dari HJ (jika Mall tidak aktif)</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-shp-admin-nonmall" value="5.25" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Biaya Pembayaran</div>
+            <div class="setting-desc">% dari HJ, cap Rp50.000</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-shp-bayar" value="1.8" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Biaya Layanan (max rate)</div>
+            <div class="setting-desc">Max % untuk Biaya Layanan</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-shp-layanan" value="2" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Biaya Promo XTRA</div>
+            <div class="setting-desc">Flat jika aktif</div>
+          </div>
+          <div class="setting-input-wrap">
+            <span class="setting-unit">Rp</span>
+            <input type="number" class="setting-input" id="s-shp-xtra" value="60000" step="1000" min="0" oninput="calc()">
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Biaya GO XTRA</div>
+            <div class="setting-desc">Flat per transaksi (cap)</div>
+          </div>
+          <div class="setting-input-wrap">
+            <span class="setting-unit">Rp</span>
+            <input type="number" class="setting-input" id="s-shp-go" value="60000" step="1000" min="0" oninput="calc()">
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Premi Asuransi</div>
+            <div class="setting-desc">% dari HJ jika diasuransikan</div>
+          </div>
+          <div class="setting-input-wrap">
+            <input type="number" class="setting-input" id="s-shp-premi" value="0.5" step="0.01" min="0" max="20" oninput="calc()">
+            <span class="setting-unit">%</span>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label">Biaya Proses Pesanan</div>
+            <div class="setting-desc">Flat per transaksi</div>
+          </div>
+          <div class="setting-input-wrap">
+            <span class="setting-unit">Rp</span>
+            <input type="number" class="setting-input" id="s-shp-proses" value="1250" step="250" min="0" oninput="calc()">
+          </div>
+        </div>
+      </div>
+
+      <div class="setting-note">
+        ⚠️ Ubah setting hanya jika Tokopedia/Shopee mengumumkan perubahan biaya resmi.
+        Nilai default sudah sesuai transaksi aktual yang terverifikasi.
+      </div>
+
+      <button class="reset-btn" onclick="resetSettings()">↺ Reset ke default</button>
+    </div>
+  </div>
+
+  <p class="footer" id="footer-text">
+    Terverifikasi dari transaksi aktual.<br>
+    Tokopedia: Komisi 3% + Dinamis min(4%, Rp650rb) + Mall Rp50rb + Proses Rp1.250<br>
+    Shopee: Admin 4.2% (Mall) / 5.25% (Non-Mall) + Layanan (PromoXTRA Rp60rb + GO XTRA Rp60rb flat) + Proses Rp1.250<br><br>
+    Created by <strong>Bahrul</strong>
+  </p>
+</div>
+
+<script>
+let mode = 'modal';
+
+// ── Helpers ───────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-modal').classList.toggle('active', m === 'modal');
+  document.getElementById('btn-jual').classList.toggle('active', m === 'jual');
+  document.getElementById('grp-modal').style.display = m === 'modal' ? '' : 'none';
+  document.getElementById('grp-jual').style.display  = m === 'jual'  ? '' : 'none';
+  calc();
+}
+
+function toggle(id) {
+  document.getElementById(id).classList.toggle('on');
+  if (id === 'opt-xbp') {
+    document.getElementById('xbp-settings').style.display =
+      on('opt-xbp') ? 'flex' : 'none';
+  }
+  calc();
+}
+
+function on(id) { return document.getElementById(id).classList.contains('on'); }
+
+function val(id) { return parseFloat(document.getElementById(id).value) || 0; }
+
+function rp(n) { return 'Rp' + Math.round(n).toLocaleString('id-ID'); }
+
+// ── Settings getters ──────────────────────────────────────
+function S() {
+  return {
+    tok: {
+      komisi:      val('s-tok-komisi') / 100,
+      mall:        val('s-tok-mall'),
+      dinamis:     val('s-tok-dinamis') / 100,
+      dinamisCap:  val('s-tok-dinamis-cap'),
+      cashback:    val('s-tok-cashback') / 100,
+      proses:      val('s-tok-proses'),
+    },
+    shp: {
+      admin:   (on('opt-mall') ? val('s-shp-admin-mall') : val('s-shp-admin-nonmall')) / 100,
+      bayar:   val('s-shp-bayar') / 100,
+      layanan: val('s-shp-layanan') / 100,
+      xtra:    val('s-shp-xtra'),
+      go:      val('s-shp-go'),
+      premi:   val('s-shp-premi') / 100,
+      proses:  val('s-shp-proses'),
+    }
+  };
+}
+
+function resetSettings() {
+  const defaults = {
+    'tok-komisi':'3','tok-mall':'50000','tok-dinamis':'4',
+    'tok-dinamis-cap':'650000','tok-cashback':'2.5','tok-proses':'1250',
+    'shp-admin-mall':'4.2','shp-admin-nonmall':'5.25','shp-bayar':'1.8','shp-layanan':'2',
+    'shp-xtra':'60000','shp-go':'60000','shp-premi':'0.5','shp-proses':'1250'
+  };
+  Object.entries(defaults).forEach(([k,v]) => {
+    const el = document.getElementById('s-' + k);
+    if (el) el.value = v;
+  });
+  calc();
+}
+
+// ── Tokopedia ─────────────────────────────────────────────
+function calcTokFromHJ(hj) {
+  const s = S().tok;
+  const xbp = on('opt-xbp');
+  const komisi   = Math.round(hj * s.komisi);
+  const mall     = s.mall;
+  const dinamis  = s.dinamisCap > 0
+    ? Math.min(Math.round(hj * s.dinamis), s.dinamisCap)
+    : Math.round(hj * s.dinamis);
+  const cashback = xbp ? Math.round(hj * s.cashback) : 0;
+  const proses   = s.proses;
+  const total    = komisi + mall + dinamis + cashback + proses;
+  return { hj, komisi, mall, dinamis, cashback, proses, total, net: hj - total, xbp };
+}
+
+function calcTok(modal, pct) {
+  const s = S().tok;
+  const xbp = on('opt-xbp');
+  const target = modal * (1 + pct / 100);
+  const cb = xbp ? s.cashback : 0;
+  const cap = s.dinamisCap;
+
+  // Case A: dinamis not capped
+  const denom_A = 1 - s.komisi - s.dinamis - cb;
+  const hjA = Math.ceil((target + s.mall + s.proses) / denom_A);
+  // Case B: dinamis capped
+  const denom_B = 1 - s.komisi - cb;
+  const hjB = Math.ceil((target + s.mall + cap + s.proses) / denom_B);
+  // Threshold
+  const thresh = cap > 0 ? cap / s.dinamis : Infinity;
+  return calcTokFromHJ(hjA < thresh ? hjA : hjB);
+}
+
+// ── Shopee ────────────────────────────────────────────────
+function calcShpFromHJ(hj) {
+  const s = S().shp;
+  const xtra     = on('opt-xtra');
+  const go       = on('opt-go');
+  const asuransi = on('opt-asuransi');
+
+  const admin   = hj * s.admin;
+  const promoX  = xtra ? s.xtra : 0;   // flat 60000
+  const goX     = go   ? s.go   : 0;   // flat 60000 (bukan % lagi)
+  const layanan = Math.min(promoX + goX, hj * s.layanan);
+  const premi   = asuransi ? hj * s.premi : 0;
+  const proses  = s.proses;
+  const total   = admin + layanan + premi + proses;
+  return { hj, admin, promoX, goX, layanan, premi, proses, total, net: hj - total };
+}
+
+function calcShp(modal, pct) {
+  const s = S().shp;
+  const target   = modal * (1 + pct / 100);
+  const xtra     = on('opt-xtra');
+  const go       = on('opt-go');
+  const asuransi = on('opt-asuransi');
+  const promoX   = xtra ? s.xtra : 0;  // flat
+  const goX      = go   ? s.go   : 0;  // flat
+  const premi    = asuransi ? s.premi : 0;
+
+  // Simple formula: layanan = promoX + goX (flat, both capped)
+  // Check if layanan would exceed 2%*HJ (rare for normal prices)
+  // HJ_flat: both flat, check against 2% cap
+  const hjFlat = Math.ceil((target + promoX + goX + s.proses) / (1 - s.admin - premi));
+  // If 2%*hjFlat < promoX+goX, then layanan is capped by 2%
+  const hjCap  = Math.ceil((target + s.proses) / (1 - s.admin - s.layanan - premi));
+  const hj = (promoX + goX) <= hjFlat * s.layanan ? hjFlat : hjCap;
+  return calcShpFromHJ(hj);
+}
+
+// ── Render ────────────────────────────────────────────────
+function renderTok(t, mode) {
+  const hjLine = mode === 'modal'
+    ? `<div class="hj-box"><span class="hj-label">Harga jual rekomendasi</span><span class="hj-val tok">${rp(t.hj)}</span></div>` : '';
+  const cashbackRow = t.xbp
+    ? `<div class="detail-item"><span class="dk">Cashback Growth Xtra</span><span class="dv">${rp(t.cashback)}</span></div>` : '';
+  return `
+  <div class="platform-card">
+    <div class="pcard-header tok">Tokopedia / TikTok Shop${t.xbp ? ' · XBP' : ''}</div>
+    <div class="net-section">
+      <span class="net-label">Penghasilan bersih</span>
+      <span class="net-val tok">${rp(t.net)}</span>
+    </div>
+    <div class="detail-list">
+      <div class="detail-item"><span class="dk">Komisi platform</span><span class="dv">${rp(t.komisi)}</span></div>
+      <div class="detail-item"><span class="dk">Biaya layanan mall</span><span class="dv">${rp(t.mall)}</span></div>
+      <div class="detail-item"><span class="dk">Komisi dinamis</span><span class="dv">${rp(t.dinamis)}</span></div>
+      ${cashbackRow}
+      <div class="detail-item"><span class="dk">Biaya proses pesanan</span><span class="dv">${rp(t.proses)}</span></div>
+      <div class="detail-item total"><span class="dk">Total biaya</span><span class="dv">${rp(t.total)}</span></div>
+    </div>
+    ${hjLine}
+  </div>`;
+}
+
+function renderShp(s, mode) {
+  const xtra     = on('opt-xtra');
+  const go       = on('opt-go');
+  const asuransi = on('opt-asuransi');
+  const subXtra  = xtra ? `<div class="detail-item sub"><span class="dk">└ Promo XTRA (flat)</span><span class="dv">${rp(s.promoX)}</span></div>` : '';
+  const subGo    = go   ? `<div class="detail-item sub"><span class="dk">└ GO XTRA (flat)</span><span class="dv">${rp(s.goX)}</span></div>` : '';
+  const premiRow = asuransi ? `<div class="detail-item"><span class="dk">Premi asuransi</span><span class="dv">${rp(s.premi)}</span></div>` : '';
+  const hjLine   = mode === 'modal'
+    ? `<div class="hj-box"><span class="hj-label">Harga jual rekomendasi</span><span class="hj-val shp">${rp(s.hj)}</span></div>` : '';
+  return `
+  <div class="platform-card">
+    <div class="pcard-header shp">Shopee</div>
+    <div class="net-section">
+      <span class="net-label">Penghasilan bersih</span>
+      <span class="net-val shp">${rp(s.net)}</span>
+    </div>
+    <div class="detail-list">
+      <div class="detail-item"><span class="dk">Biaya administrasi</span><span class="dv">${rp(s.admin)}</span></div>
+      <div class="detail-item"><span class="dk">Biaya layanan</span><span class="dv">${rp(s.layanan)}</span></div>
+      ${subXtra}${subGo}
+      ${premiRow}
+      <div class="detail-item"><span class="dk">Biaya proses pesanan</span><span class="dv">${rp(s.proses)}</span></div>
+      <div class="detail-item total"><span class="dk">Total biaya</span><span class="dv">${rp(s.total)}</span></div>
+    </div>
+    ${hjLine}
+  </div>`;
+}
+
+function calc() {
+  const el = document.getElementById('results');
+  if (mode === 'modal') {
+    const modal = parseFloat(document.getElementById('modal').value);
+    const pct   = parseFloat(document.getElementById('target').value);
+    if (!modal || modal <= 0) {
+      el.innerHTML = '<div class="empty">Masukkan modal untuk melihat hasil</div>';
+      return;
+    }
+    el.innerHTML = renderTok(calcTok(modal, pct), 'modal') +
+                   renderShp(calcShp(modal, pct), 'modal');
+  } else {
+    const hj = parseFloat(document.getElementById('hj-input').value);
+    if (!hj || hj <= 0) {
+      el.innerHTML = '<div class="empty">Masukkan harga jual untuk melihat hasil</div>';
+      return;
+    }
+    el.innerHTML = renderTok(calcTokFromHJ(hj), 'jual') +
+                   renderShp(calcShpFromHJ(hj), 'jual');
+  }
+}
+</script>
+</body>
+</html>
