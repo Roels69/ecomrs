@@ -251,9 +251,15 @@ input[type=range] { flex: 1; accent-color: var(--tok); cursor: pointer; }
         <p class="opts-label">Opsi Tokopedia</p>
         <div class="opts-row">
           <button class="opt-btn" id="opt-xbp" onclick="toggle('opt-xbp');calc()">Ikut XBP (Growth Xtra)</button>
+          <button class="opt-btn" id="opt-afiliasi" onclick="toggle('opt-afiliasi');calc()">Komisi Afiliasi</button>
+          <button class="opt-btn" id="opt-pph-tok" onclick="toggle('opt-pph-tok');calc()">PPh 22 (0.5%)</button>
         </div>
       </div>
 
+      <div id="grp-afiliasi" style="display:none;margin-bottom:1rem">
+        <label class="input-label">Rate Komisi Afiliasi</label>
+        <div class="input-wrap"><input type="number" id="afiliasi-rate" value="1.5" step="0.1" min="0" max="20" oninput="calc()" /><span class="prefix" style="border-left:1px solid var(--border);border-right:none">%</span></div>
+      </div>
       <div class="opts-group" style="margin-bottom:0">
         <p class="opts-label">Opsi Shopee</p>
         <div class="opts-row">
@@ -261,6 +267,7 @@ input[type=range] { flex: 1; accent-color: var(--tok); cursor: pointer; }
           <button class="opt-btn on" id="opt-xtra" onclick="toggle('opt-xtra');calc()">Promo XTRA</button>
           <button class="opt-btn on" id="opt-go" onclick="toggle('opt-go');calc()">GO XTRA</button>
           <button class="opt-btn" id="opt-asuransi" onclick="toggle('opt-asuransi');calc()">Asuransi</button>
+          <button class="opt-btn" id="opt-pph-shp" onclick="toggle('opt-pph-shp');calc()">PPh 22 (0.5%)</button>
         </div>
       </div>
     </div>
@@ -479,6 +486,10 @@ function toggle(id) {
     document.getElementById('xbp-settings').style.display =
       on('opt-xbp') ? 'flex' : 'none';
   }
+  if (id === 'opt-afiliasi') {
+    document.getElementById('grp-afiliasi').style.display =
+      on('opt-afiliasi') ? '' : 'none';
+  }
   calc();
 }
 
@@ -534,10 +545,14 @@ function calcTokFromHJ(hj) {
   const dinamis  = s.dinamisCap > 0
     ? Math.min(Math.round(hj * s.dinamis), s.dinamisCap)
     : Math.round(hj * s.dinamis);
-  const cashback = xbp ? Math.round(hj * s.cashback) : 0;
-  const proses   = s.proses;
-  const total    = komisi + mall + dinamis + cashback + proses;
-  return { hj, komisi, mall, dinamis, cashback, proses, total, net: hj - total, xbp };
+  const cashback  = xbp ? Math.round(hj * s.cashback) : 0;
+  const afl_on    = on('opt-afiliasi');
+  const afl_rate  = afl_on ? (parseFloat(document.getElementById('afiliasi-rate').value)||0)/100 : 0;
+  const afiliasi  = afl_on ? Math.round(hj * afl_rate) : 0;
+  const proses    = s.proses;
+  const pph_tok   = on('opt-pph-tok') ? Math.round(hj * 0.005) : 0;
+  const total     = komisi + mall + dinamis + cashback + afiliasi + pph_tok + proses;
+  return { hj, komisi, mall, dinamis, cashback, afiliasi, pph_tok, proses, total, net: hj - total, xbp, afl_on };
 }
 
 function calcTok(modal, pct) {
@@ -548,10 +563,12 @@ function calcTok(modal, pct) {
   const cap = s.dinamisCap;
 
   // Case A: dinamis not capped
-  const denom_A = 1 - s.komisi - s.dinamis - cb;
+  const afl = on('opt-afiliasi') ? (parseFloat(document.getElementById('afiliasi-rate').value)||0)/100 : 0;
+  const pph_tok_r = on('opt-pph-tok') ? 0.005 : 0;
+  const denom_A = 1 - s.komisi - s.dinamis - cb - afl - pph_tok_r;
   const hjA = Math.ceil((target + s.mall + s.proses) / denom_A);
   // Case B: dinamis capped
-  const denom_B = 1 - s.komisi - cb;
+  const denom_B = 1 - s.komisi - cb - afl - pph_tok_r;
   const hjB = Math.ceil((target + s.mall + cap + s.proses) / denom_B);
   // Threshold
   const thresh = cap > 0 ? cap / s.dinamis : Infinity;
@@ -571,8 +588,9 @@ function calcShpFromHJ(hj) {
   const layanan = Math.min(promoX + goX, hj * s.layanan);
   const premi   = asuransi ? hj * s.premi : 0;
   const proses  = s.proses;
-  const total   = admin + layanan + premi + proses;
-  return { hj, admin, promoX, goX, layanan, premi, proses, total, net: hj - total };
+  const pph_shp = on('opt-pph-shp') ? Math.round(hj * 0.005) : 0;
+  const total   = admin + layanan + premi + pph_shp + proses;
+  return { hj, admin, promoX, goX, layanan, premi, pph_shp, proses, total, net: hj - total };
 }
 
 function calcShp(modal, pct) {
@@ -613,6 +631,8 @@ function renderTok(t, mode) {
       <div class="detail-item"><span class="dk">Biaya layanan mall</span><span class="dv">${rp(t.mall)}</span></div>
       <div class="detail-item"><span class="dk">Komisi dinamis</span><span class="dv">${rp(t.dinamis)}</span></div>
       ${cashbackRow}
+      ${t.afl_on ? `<div class="detail-item"><span class="dk">Komisi afiliasi</span><span class="dv">${rp(t.afiliasi)}</span></div>` : ""}
+      ${t.pph_tok ? `<div class="detail-item"><span class="dk">PPh Pasal 22 (0.5%)</span><span class="dv">${rp(t.pph_tok)}</span></div>` : ""}
       <div class="detail-item"><span class="dk">Biaya proses pesanan</span><span class="dv">${rp(t.proses)}</span></div>
       <div class="detail-item total"><span class="dk">Total biaya</span><span class="dv">${rp(t.total)}</span></div>
     </div>
@@ -641,6 +661,7 @@ function renderShp(s, mode) {
       <div class="detail-item"><span class="dk">Biaya layanan</span><span class="dv">${rp(s.layanan)}</span></div>
       ${subXtra}${subGo}
       ${premiRow}
+      ${s.pph_shp ? `<div class="detail-item"><span class="dk">PPh Pasal 22 (0.5%)</span><span class="dv">${rp(s.pph_shp)}</span></div>` : ""}
       <div class="detail-item"><span class="dk">Biaya proses pesanan</span><span class="dv">${rp(s.proses)}</span></div>
       <div class="detail-item total"><span class="dk">Total biaya</span><span class="dv">${rp(s.total)}</span></div>
     </div>
